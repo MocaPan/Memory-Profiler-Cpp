@@ -19,15 +19,15 @@ namespace {
 void* operator new(std::size_t size) {
     if (size == 0) size = 1;                 // Normalizar tamaño 0 (permitido por estándar)
     if (g_in_hook) {                         // Si ya estamos dentro del hook (reentrancia)
-        void* p = std::malloc(size);         // Reservar sin registrar (camino "crudo")
-        if (!p) throw std::bad_alloc();      // Si falla, lanzar bad_alloc (contrato de new)
-        return p;                            // Devolver el puntero
+        void* ptr = std::malloc(size);         // Reservar sin registrar (camino "crudo")
+        if (!ptr) throw std::bad_alloc();      // Si falla, lanzar bad_alloc (contrato de new)
+        return ptr;                            // Devolver el puntero
     }
     HookScope scope;                         // Activar guardia de reentrancia en este scope
-    void* p = std::malloc(size);             // Reservar memoria real
-    if (!p) throw std::bad_alloc();          // Lanzar si falla
-    memprof::on_alloc(p, size);              // Registrar la asignación
-    return p;                                // Devolver el puntero al usuario
+    void* ptr = std::malloc(size);             // Reservar memoria real
+    if (!ptr) throw std::bad_alloc();          // Lanzar si falla
+    memprof::on_alloc(ptr, size);              // Registrar la asignación
+    return ptr;                                // Devolver el puntero al usuario
 }
 
 void operator delete(void* ptr) noexcept {   // delete nunca debe lanzar (noexcept)
@@ -44,15 +44,15 @@ void operator delete(void* ptr) noexcept {   // delete nunca debe lanzar (noexce
 void* operator new[](std::size_t size) {
     if (size == 0) size = 1;                 // Normalizar tamaño 0
     if (g_in_hook) {                         // Reentrancia: camino crudo
-        void* p = std::malloc(size);
-        if (!p) throw std::bad_alloc();
-        return p;
+        void* ptr = std::malloc(size);
+        if (!ptr) throw std::bad_alloc();
+        return ptr;
     }
     HookScope scope;                         // Activar guardia
-    void* p = std::malloc(size);             // Reservar real
-    if (!p) throw std::bad_alloc();          // Lanzar si falla
-    memprof::on_alloc(p, size);              // Registrar
-    return p;                                // Devolver
+    void* ptr = std::malloc(size);             // Reservar real
+    if (!ptr) throw std::bad_alloc();          // Lanzar si falla
+    memprof::on_alloc(ptr, size);              // Registrar
+    return ptr;                                // Devolver
 }
 
 void operator delete[](void* ptr) noexcept { // delete[] tampoco debe lanzar
