@@ -1,0 +1,6 @@
+#ifndef BIBLIOTECA_LIBRARY_H
+#define BIBLIOTECA_LIBRARY_H
+
+void hello();
+
+#endif // BIBLIOTECA_LIBRARY_H
