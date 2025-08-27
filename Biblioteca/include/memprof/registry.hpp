@@ -1,29 +1,33 @@
-#pragma once
-#include <cstddef>
-#include <cstdint>
-#include <iosfwd>
+#pragma once                      // Evita que este header se incluya más de una vez
 
-namespace memprof {
+#include <cstddef>                // Declara std::size_t (tamaño de bloques)
+#include <cstdint>                // Declara enteros de ancho fijo (std::uint64_t)
+#include <iosfwd>                 // Forward-declare de std::ostream (sin incluir <iostream> completo)
 
-    // Información que guardamos de cada asignación viva
+namespace memprof {               // Namespace público de la librería (evita colisiones de nombres)
+
+    // ---------- Datos que guardamos por cada asignación viva ----------
     struct BlockInfo {
-        void*        addr = nullptr;
-        std::size_t  size = 0;
-        const char*  file = nullptr;     // opcional (futuro)
-        int          line = 0;           // opcional (futuro)
-        const char*  type_tag = nullptr; // opcional (futuro)
-        std::uint64_t timestamp_ns = 0;  // para timeline/GUI
+        void*        addr = nullptr;  // Dirección del bloque asignado
+        std::size_t  size = 0;        // Tamaño en bytes de la asignación
+        const char*  file = nullptr;  // (Reservado p/futuro) archivo origen de la asignación
+        int          line = 0;        // (Reservado p/futuro) línea de código
+        const char*  type_tag = nullptr; // (Reservado p/futuro) etiqueta de tipo/uso
+        std::uint64_t timestamp_ns = 0;  // Marca de tiempo (ns) para timeline/GUI
     };
 
-    // Hooks del “backend” de registro (los llaman los operadores)
-    void on_alloc(void* addr, std::size_t size, const char* file = nullptr, int line = 0, const char* type_tag = nullptr);
-    void on_free(void* addr);
+    // ---------- API del registro (la llaman los hooks) ----------
+    void on_alloc(void* addr, std::size_t size,               // Registrar nueva asignación
+                  const char* file = nullptr, int line = 0,   // (parámetros extra opcionales)
+                  const char* type_tag = nullptr);
 
-    // Métricas rápidas (útiles para pruebas)
-    std::size_t live_blocks();
-    std::size_t live_bytes();
+    void on_free(void* addr);                                 // Registrar liberación de memoria
 
-    // Debug opcional (vuelca el estado a un stream)
-    void dump_state_to_stream(std::ostream& os);
+    // ---------- Métricas rápidas ----------
+    std::size_t live_blocks();                                // Nº actual de bloques vivos
+    std::size_t live_bytes();                                 // Total de bytes vivos
+
+    // ---------- Depuración ----------
+    void dump_state_to_stream(std::ostream& os);              // Vuelca el estado actual al stream
 
 } // namespace memprof
