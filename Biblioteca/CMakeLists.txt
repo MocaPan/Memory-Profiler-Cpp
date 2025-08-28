@@ -19,8 +19,10 @@ target_include_directories(Biblioteca PUBLIC
 )
 
 # ===== Ejecutables de prueba =====
-add_executable(example_ok examples/ok_run.cpp)
+add_executable(example_ok examples/ok_run.cpp
+)
 target_link_libraries(example_ok PRIVATE Biblioteca)
 
-add_executable(example_leaky examples/leaky_run.cpp)
+add_executable(example_leaky examples/leaky_run.cpp
+)
 target_link_libraries(example_leaky PRIVATE Biblioteca)
