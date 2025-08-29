@@ -1,8 +1,8 @@
-#include "memprof/registry.hpp"  // on_alloc / on_free
-#include <new>      // std::bad_alloc
-#include <cstdlib>  // std::malloc, std::free
+#include "memprof/registry.hpp"
+#include <new>
+#include <cstdlib>
 
-// Guard reentrante por hilo para evitar recursión
+
 namespace {
     thread_local bool g_in_hook = false;
 
@@ -12,7 +12,7 @@ namespace {
     };
 }
 
-// --- NUEVOS OVERLOADS CON FILE Y LINE ---
+
 
 void* operator new(std::size_t size, const char* file, int line) {
     if (size == 0) size = 1;
@@ -22,7 +22,7 @@ void* operator new(std::size_t size, const char* file, int line) {
     HookScope scope;
     void* ptr = std::malloc(size);
     if (!ptr) throw std::bad_alloc();
-    // Ahora llamamos a on_alloc con la información completa
+
     memprof::on_alloc(ptr, size, file, line);
     return ptr;
 }
@@ -35,14 +35,10 @@ void* operator new[](std::size_t size, const char* file, int line) {
     HookScope scope;
     void* ptr = std::malloc(size);
     if (!ptr) throw std::bad_alloc();
-    // Llamamos a on_alloc para arreglos también
+
     memprof::on_alloc(ptr, size, file, line);
     return ptr;
 }
-
-
-// --- OVERLOADS GLOBALES ESTÁNDAR (SIN CAMBIOS) ---
-// Estos se quedan para manejar allocs internos de la STL o código que no use el macro.
 
 // void* operator new(std::size_t size) {
 //     if (size == 0) size = 1;

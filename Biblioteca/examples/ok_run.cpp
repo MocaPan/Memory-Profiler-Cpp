@@ -17,12 +17,9 @@ int main() {
 
     //delete a;
     delete[] b;
-    delete[] c; // Dejemos una fuga para probar el reporte automático
+    delete[] c;
     delete d;
 
-    // 2. La llamada a report_leaks() al final ya no es necesaria.
-    // Se ejecutará automáticamente al salir.
-
     std::cout << "\n[ok_run] done\n";
-    return 0; // Al llegar aquí, se llamará a final_leak_report()
+    return 0;
 }

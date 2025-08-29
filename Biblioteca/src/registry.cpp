@@ -1,38 +1,30 @@
-#include "memprof/registry.hpp"           // Trae la definición de BlockInfo y la API pública
-#include <unordered_map>                   // Contenedor hash para mapear puntero -> BlockInfo
-#include <mutex>                           // std::mutex y std::scoped_lock para thread-safety
-#include <chrono>                          // std::chrono para timestamps (ns)
+#include "memprof/registry.hpp"
+#include <unordered_map>
+#include <mutex>
+#include <chrono>
 #include <iostream>
 #include <sstream>
 #include <string>
 #include <cstdlib>
 
 
-
-
-// --- Detalles internos solo visibles en este archivo ---
 namespace {
-    using clock = std::chrono::steady_clock;     // Reloj monotónico (no retrocede)
-    using ns    = std::chrono::nanoseconds;      // Unidad de tiempo en nanosegundos
+    using clock = std::chrono::steady_clock;
+    using ns    = std::chrono::nanoseconds;
 
-    // Mapa de bloques vivos: clave = dirección, valor = información del bloque
     std::unordered_map<void*, memprof::BlockInfo> g_blocks;
-
-    // Mutex para proteger el acceso concurrente al mapa
     std::mutex g_mtx;
 
-    // Función auxiliar: devuelve timestamp actual en ns (uint64)
     std::uint64_t now_ns() {
-        auto t = clock::now().time_since_epoch();                      // Duración desde inicio del reloj
+        auto t = clock::now().time_since_epoch();
         return static_cast<std::uint64_t>(std::chrono::duration_cast<ns>(t).count()); // a ns (uint64)
     }
     void send_to_gui(const std::string& message) {
-        // Por ahora, imprimimos a la consola para ver qué se enviaría.
         std::cout << "[PROFILER->GUI] " << message << std::endl;
     }
-} // namespace anónimo
+}
 
-// ---------- Implementación de la API pública ----------
+
 
 void memprof::on_alloc(void* addr, const std::size_t size,
                        const char* file, const int line) {
@@ -42,7 +34,7 @@ void memprof::on_alloc(void* addr, const std::size_t size,
     bi.size = size;
     bi.file = file;
     bi.line = line;
-    bi.timestamp_ns = now_ns(); // Asegúrate de que now_ns() esté implementado correctamente
+    bi.timestamp_ns = now_ns();
     std::scoped_lock lk(g_mtx);
     g_blocks[addr] = bi;
     std::ostringstream oss;
@@ -62,28 +54,21 @@ void memprof::on_free(void* addr) {
 
 
 void memprof::report_state(std::ostream& os) {
-    std::scoped_lock lk(g_mtx);  // Asegura que el acceso al mapa sea seguro para hilos
+    std::scoped_lock lk(g_mtx);
 
     // Inicializamos las métricas
     std::size_t total_blocks = g_blocks.size();
     std::size_t total_bytes = 0;
-
     if (total_blocks == 0) {
         os << "No hay bloques vivos en memoria.\n";
-        return;  // No es necesario hacer más si no hay bloques.
+        return;
     }
-
-    // Contamos el tamaño total de los bloques
     for (const auto& [addr, bi] : g_blocks) {
         total_bytes += bi.size;
     }
-
-    // Imprimimos el estado general
     os << "=== MEMPROF STATE ===\n";
     os << "live_blocks=" << total_blocks
        << " live_bytes=" << total_bytes << "\n";
-
-    // Detalles de cada bloque
     os << "Detalles de los bloques:\n";
     for (const auto& [addr, bi] : g_blocks) {
         os << "  * addr=" << addr
@@ -114,18 +99,13 @@ void memprof::report_leaks(std::ostream& os) {
 }
 
 namespace {
-    // Esta es la función que `atexit` ejecutará al final del programa.
     void final_leak_report() {
-        // "Enviamos" un mensaje especial para que la GUI sepa que el programa terminó
         send_to_gui("SESSION_END");
-
-        // Imprimimos el reporte final de fugas en la consola del programa
         std::cout << "\n--- REPORTE AUTOMATICO DE FUGAS ---\n";
         memprof::report_leaks(std::cout);
     }
 }
 
-// Implementación de la función pública que el usuario llamará
 void memprof::install_leak_detector() {
     std::atexit(final_leak_report);
 }
