@@ -3,6 +3,9 @@
 #include <mutex>                           // std::mutex y std::scoped_lock para thread-safety
 #include <chrono>                          // std::chrono para timestamps (ns)
 #include <iostream>
+#include <sstream>
+#include <string>
+#include <cstdlib>
 
 
 
@@ -23,12 +26,16 @@ namespace {
         auto t = clock::now().time_since_epoch();                      // Duración desde inicio del reloj
         return static_cast<std::uint64_t>(std::chrono::duration_cast<ns>(t).count()); // a ns (uint64)
     }
+    void send_to_gui(const std::string& message) {
+        // Por ahora, imprimimos a la consola para ver qué se enviaría.
+        std::cout << "[PROFILER->GUI] " << message << std::endl;
+    }
 } // namespace anónimo
 
 // ---------- Implementación de la API pública ----------
 
 void memprof::on_alloc(void* addr, const std::size_t size,
-                       const char* file, const int line, const char* type_tag) {
+                       const char* file, const int line) {
     if (!addr) return;
     BlockInfo bi;
     bi.addr = addr;
@@ -38,6 +45,9 @@ void memprof::on_alloc(void* addr, const std::size_t size,
     bi.timestamp_ns = now_ns(); // Asegúrate de que now_ns() esté implementado correctamente
     std::scoped_lock lk(g_mtx);
     g_blocks[addr] = bi;
+    std::ostringstream oss;
+    oss << "ALLOC;" << addr << ";" << size << ";" << bi.file << ";" << line;
+    send_to_gui(oss.str());
 }
 
 
@@ -45,21 +55,11 @@ void memprof::on_free(void* addr) {
     if (!addr) return;
     std::scoped_lock lk(g_mtx);
     g_blocks.erase(addr);
+    std::ostringstream oss;
+    oss << "FREE;" << addr;
+    send_to_gui(oss.str());
 }
 
-std::size_t memprof::live_blocks() {
-    std::scoped_lock lk(g_mtx);
-    return g_blocks.size();
-}
-
-
-std::size_t memprof::live_bytes() {
-    std::scoped_lock lk(g_mtx);
-    std::size_t total = 0;
-    for (const auto& kv : g_blocks)
-        total += kv.second.size;
-    return total;
-}
 
 void memprof::report_state(std::ostream& os) {
     std::scoped_lock lk(g_mtx);  // Asegura que el acceso al mapa sea seguro para hilos
@@ -113,3 +113,19 @@ void memprof::report_leaks(std::ostream& os) {
     os << "Total de memoria fugada: " << total_leaked_bytes << " bytes.\n";
 }
 
+namespace {
+    // Esta es la función que `atexit` ejecutará al final del programa.
+    void final_leak_report() {
+        // "Enviamos" un mensaje especial para que la GUI sepa que el programa terminó
+        send_to_gui("SESSION_END");
+
+        // Imprimimos el reporte final de fugas en la consola del programa
+        std::cout << "\n--- REPORTE AUTOMATICO DE FUGAS ---\n";
+        memprof::report_leaks(std::cout);
+    }
+}
+
+// Implementación de la función pública que el usuario llamará
+void memprof::install_leak_detector() {
+    std::atexit(final_leak_report);
+}

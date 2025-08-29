@@ -7,6 +7,7 @@
 
 
 
+
 namespace memprof {               // Namespace público de la librería (evita colisiones de nombres)
 
     // ---------- Datos que guardamos por cada asignación viva ----------
@@ -15,14 +16,12 @@ namespace memprof {               // Namespace público de la librería (evita c
         std::size_t  size = 0;        // Tamaño en bytes de la asignación
         const char*  file = nullptr;  // (Reservado p/futuro) archivo origen de la asignación
         int          line = 0;        // (Reservado p/futuro) línea de código
-        const char*  type_tag = nullptr; // (Reservado p/futuro) etiqueta de tipo/uso
         std::uint64_t timestamp_ns = 0;  // Marca de tiempo (ns) para timeline/GUI
     };
 
     // ---------- API del registro (la llaman los hooks) ----------
     void on_alloc(void* addr, std::size_t size,               // Registrar nueva asignación
-                  const char* file = nullptr, int line = 0,   // (parámetros extra opcionales)
-                  const char* type_tag = nullptr);
+                  const char* file = nullptr, int line = 0);
 
     void on_free(void* addr);                                 // Registrar liberación de memoria
 
@@ -34,4 +33,5 @@ namespace memprof {               // Namespace público de la librería (evita c
     // ---------- Depuración ----------
     void report_state(std::ostream& os);              // Vuelca el estado actual al stream
 
+    void install_leak_detector();
 } // namespace memprof
