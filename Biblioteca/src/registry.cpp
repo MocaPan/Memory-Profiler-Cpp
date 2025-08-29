@@ -2,6 +2,10 @@
 #include <unordered_map>                   // Contenedor hash para mapear puntero -> BlockInfo
 #include <mutex>                           // std::mutex y std::scoped_lock para thread-safety
 #include <chrono>                          // std::chrono para timestamps (ns)
+#include <iostream>
+
+
+
 
 // --- Detalles internos solo visibles en este archivo ---
 namespace {
@@ -23,52 +27,89 @@ namespace {
 
 // ---------- Implementación de la API pública ----------
 
-void memprof::on_alloc(void* addr, std::size_t size,
-                       const char* file, int line, const char* type_tag) {
-    if (!addr) return;                                // Nada que registrar si no hay dirección
-    BlockInfo bi;                                     // Crear estructura con los datos del bloque
-    bi.addr = addr;                                   // Dirección asignada
-    bi.size = size;                                   // Tamaño reservado
-    bi.file = file;                                   // (opcional) archivo fuente
-    bi.line = line;                                   // (opcional) línea
-    bi.type_tag = type_tag;                           // (opcional) etiqueta
-    bi.timestamp_ns = now_ns();                       // Guardar marca de tiempo
-
-    std::scoped_lock lk(g_mtx);                       // Tomar el lock (se libera al salir del scope)
-    g_blocks[addr] = bi;                              // Insertar/actualizar el registro en el mapa
+void memprof::on_alloc(void* addr, const std::size_t size,
+                       const char* file, const int line, const char* type_tag) {
+    if (!addr) return;
+    BlockInfo bi;
+    bi.addr = addr;
+    bi.size = size;
+    bi.file = file;
+    bi.line = line;
+    bi.timestamp_ns = now_ns(); // Asegúrate de que now_ns() esté implementado correctamente
+    std::scoped_lock lk(g_mtx);
+    g_blocks[addr] = bi;
 }
 
+
 void memprof::on_free(void* addr) {
-    if (!addr) return;                                // Liberar null: no hacemos nada
-    std::scoped_lock lk(g_mtx);                       // Proteger acceso concurrente
-    g_blocks.erase(addr);                             // Eliminar el bloque de los vivos
+    if (!addr) return;
+    std::scoped_lock lk(g_mtx);
+    g_blocks.erase(addr);
 }
 
 std::size_t memprof::live_blocks() {
-    std::scoped_lock lk(g_mtx);                       // Proteger mientras leemos
-    return g_blocks.size();                           // Nº de entradas en el mapa
+    std::scoped_lock lk(g_mtx);
+    return g_blocks.size();
 }
+
 
 std::size_t memprof::live_bytes() {
-    std::scoped_lock lk(g_mtx);                       // Proteger mientras iteramos
-    std::size_t total = 0;                            // Acumulador de bytes
-    for (const auto& kv : g_blocks)                   // Recorrer todas las asignaciones vivas
-        total += kv.second.size;                      // Sumar el tamaño de cada una
-    return total;                                     // Devolver total
+    std::scoped_lock lk(g_mtx);
+    std::size_t total = 0;
+    for (const auto& kv : g_blocks)
+        total += kv.second.size;
+    return total;
 }
 
-void memprof::dump_state_to_stream(std::ostream& os) {
-    std::scoped_lock lk(g_mtx);                       // Proteger lectura del mapa
-    os << "=== MEMPROF STATE ===\n";                  // Encabezado de volcado
-    os << "live_blocks=" << g_blocks.size()           // Métricas principales
-       << " live_bytes="  << live_bytes() << "\n";
-    for (const auto& [addr, bi] : g_blocks) {         // Recorrer y listar cada bloque vivo
-        os << "  * addr=" << addr                     // Dirección
-           << " size="    << bi.size                  // Tamaño
-           << " file="    << (bi.file ? bi.file : "(null)") // Origen (si disponible)
-           << ":"         << bi.line                  // Línea
-           << " type="    << (bi.type_tag ? bi.type_tag : "(null)") // Etiqueta
-           << " ts_ns="   << bi.timestamp_ns          // Timestamp
+void memprof::report_state(std::ostream& os) {
+    std::scoped_lock lk(g_mtx);  // Asegura que el acceso al mapa sea seguro para hilos
+
+    // Inicializamos las métricas
+    std::size_t total_blocks = g_blocks.size();
+    std::size_t total_bytes = 0;
+
+    if (total_blocks == 0) {
+        os << "No hay bloques vivos en memoria.\n";
+        return;  // No es necesario hacer más si no hay bloques.
+    }
+
+    // Contamos el tamaño total de los bloques
+    for (const auto& [addr, bi] : g_blocks) {
+        total_bytes += bi.size;
+    }
+
+    // Imprimimos el estado general
+    os << "=== MEMPROF STATE ===\n";
+    os << "live_blocks=" << total_blocks
+       << " live_bytes=" << total_bytes << "\n";
+
+    // Detalles de cada bloque
+    os << "Detalles de los bloques:\n";
+    for (const auto& [addr, bi] : g_blocks) {
+        os << "  * addr=" << addr
+           << " size=" << bi.size
+           << " file=" << (bi.file ? bi.file : "(null)")
+           << ":" << bi.line
+           << " ts_ns=" << bi.timestamp_ns
            << "\n";
     }
 }
+void memprof::report_leaks(std::ostream& os) {
+    std::scoped_lock lk(g_mtx);
+    if (g_blocks.empty()) {
+        os << "No se detectaron fugas de memoria.\n";
+        return;
+    }
+
+    os << "Se detectaron " << g_blocks.size() << " fugas de memoria:\n";
+    std::size_t total_leaked_bytes = 0;
+    for (const auto& [addr, info] : g_blocks) {
+        os << "  - Fuga en " << info.addr
+           << " de " << info.size << " bytes,"
+           << " asignada en " << (info.file ? info.file : "N/A")
+           << ":" << info.line << "\n";
+        total_leaked_bytes += info.size;
+    }
+    os << "Total de memoria fugada: " << total_leaked_bytes << " bytes.\n";
+}
+

@@ -2,7 +2,7 @@
 #include <new>      // std::bad_alloc
 #include <cstdlib>  // std::malloc, std::free
 
-// Guard reentrante por hilo para evitar recursión (cuando el registro asigna internamente)
+// Guard reentrante por hilo para evitar recursión
 namespace {
     thread_local bool g_in_hook = false;
 
@@ -12,21 +12,62 @@ namespace {
     };
 }
 
-// ----------------- new / delete (escalares) -----------------
+// --- NUEVOS OVERLOADS CON FILE Y LINE ---
 
-void* operator new(std::size_t size) {
+void* operator new(std::size_t size, const char* file, int line) {
     if (size == 0) size = 1;
     if (g_in_hook) {
-        void* ptr = std::malloc(size);
-        if (!ptr) throw std::bad_alloc();
-        return ptr;
+        return std::malloc(size);
     }
     HookScope scope;
     void* ptr = std::malloc(size);
     if (!ptr) throw std::bad_alloc();
-    memprof::on_alloc(ptr, size);
+    // Ahora llamamos a on_alloc con la información completa
+    memprof::on_alloc(ptr, size, file, line);
     return ptr;
 }
+
+void* operator new[](std::size_t size, const char* file, int line) {
+    if (size == 0) size = 1;
+    if (g_in_hook) {
+        return std::malloc(size);
+    }
+    HookScope scope;
+    void* ptr = std::malloc(size);
+    if (!ptr) throw std::bad_alloc();
+    // Llamamos a on_alloc para arreglos también
+    memprof::on_alloc(ptr, size, file, line);
+    return ptr;
+}
+
+
+// --- OVERLOADS GLOBALES ESTÁNDAR (SIN CAMBIOS) ---
+// Estos se quedan para manejar allocs internos de la STL o código que no use el macro.
+
+// void* operator new(std::size_t size) {
+//     if (size == 0) size = 1;
+//     if (g_in_hook) {
+//         return std::malloc(size);
+//     }
+//     HookScope scope;
+//     void* ptr = std::malloc(size);
+//     if (!ptr) throw std::bad_alloc();
+//     // Llamamos a on_alloc sin file/line, como antes
+//     memprof::on_alloc(ptr, size);
+//     return ptr;
+// }
+//
+// void* operator new[](std::size_t size) {
+//     if (size == 0) size = 1;
+//     if (g_in_hook) {
+//         return std::malloc(size);
+//     }
+//     HookScope scope;
+//     void* p = std::malloc(size);
+//     if (!p) throw std::bad_alloc();
+//     memprof::on_alloc(p, size);
+//     return p;
+// }
 
 void operator delete(void* ptr) noexcept {
     if (!ptr) return;
@@ -39,26 +80,8 @@ void operator delete(void* ptr) noexcept {
     std::free(ptr);
 }
 
-// C++14 sized deallocation (escalares)
 void operator delete(void* ptr, std::size_t) noexcept {
-    // Delegamos al delete “normal” para centralizar la lógica (registro + free)
     operator delete(ptr);
-}
-
-// ----------------- new[] / delete[] (arreglos) -----------------
-
-void* operator new[](std::size_t size) {
-    if (size == 0) size = 1;
-    if (g_in_hook) {
-        void* p = std::malloc(size);
-        if (!p) throw std::bad_alloc();
-        return p;
-    }
-    HookScope scope;
-    void* p = std::malloc(size);
-    if (!p) throw std::bad_alloc();
-    memprof::on_alloc(p, size);
-    return p;
 }
 
 void operator delete[](void* ptr) noexcept {
@@ -72,8 +95,6 @@ void operator delete[](void* ptr) noexcept {
     std::free(ptr);
 }
 
-// C++14 sized deallocation (arreglos)
 void operator delete[](void* ptr, std::size_t) noexcept {
-    // Igual que arriba: delegamos
     operator delete[](ptr);
 }

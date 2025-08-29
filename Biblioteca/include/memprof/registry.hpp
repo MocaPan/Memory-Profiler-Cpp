@@ -1,8 +1,11 @@
 #pragma once                      // Evita que este header se incluya más de una vez
-
 #include <cstddef>                // Declara std::size_t (tamaño de bloques)
 #include <cstdint>                // Declara enteros de ancho fijo (std::uint64_t)
+#include <filesystem>
 #include <iosfwd>                 // Forward-declare de std::ostream (sin incluir <iostream> completo)
+
+
+
 
 namespace memprof {               // Namespace público de la librería (evita colisiones de nombres)
 
@@ -25,9 +28,10 @@ namespace memprof {               // Namespace público de la librería (evita c
 
     // ---------- Métricas rápidas ----------
     std::size_t live_blocks();                                // Nº actual de bloques vivos
-    std::size_t live_bytes();                                 // Total de bytes vivos
+    std::size_t live_bytes();
+    void report_leaks(std::ostream& os);
 
     // ---------- Depuración ----------
-    void dump_state_to_stream(std::ostream& os);              // Vuelca el estado actual al stream
+    void report_state(std::ostream& os);              // Vuelca el estado actual al stream
 
 } // namespace memprof
