@@ -15,8 +15,8 @@ int main() {
     std::cout << "\nEstado actual de la memoria (a mitad de ejecucion):\n";
     memprof::report_state(std::cout);
 
-    //delete a;
-    delete[] b;
+    // delete a;
+    // delete[] b;
     delete[] c;
     delete d;
 

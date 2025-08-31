@@ -1,28 +1,37 @@
+# Versión mínima de CMake y definición del proyecto.
 cmake_minimum_required(VERSION 3.21)
-project(Biblioteca LANGUAGES CXX)
+project(MemoryProfiler LANGUAGES CXX)
 
-# Configuración del estándar de C++
-set(CMAKE_CXX_STANDARD 20)           # Usar C++20
-set(CMAKE_CXX_STANDARD_REQUIRED ON)  # Obliga a que se use exactamente C++20 (no permite bajar a C++17, etc.)
-set(CMAKE_CXX_EXTENSIONS OFF)        # Evita extensiones específicas del compilador (ej. gnu++20), usamos solo estándar puro
+# --- Configuración del Compilador ---
+# Se establece C++20 como el estándar requerido para el proyecto.
+# CMAKE_CXX_EXTENSIONS OFF asegura que se use C++ estándar (ej. c++20)
+# en lugar de extensiones del compilador (ej. gnu++20).
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-# ===== Librería estática =====
-add_library(Biblioteca STATIC
+# --- Definición de la Librería ---
+# Se crea una librería estática llamada "MemProf".
+# Una librería estática se compila y se incrusta directamente en el ejecutable final.
+add_library(MemProf STATIC
         src/registry.cpp
         src/alloc_hooks.cpp
-        # (los .hpp no son obligatorios aquí; se incluyen vía include dirs)
 )
 
-# Exporta carpeta de headers (para #include "memprof/...")
-target_include_directories(Biblioteca PUBLIC
-        ${CMAKE_SOURCE_DIR}/include
+# --- Visibilidad de Headers ---
+# Se especifica que el directorio "include" contiene los headers públicos de la librería.
+# PUBLIC significa que cualquier ejecutable que enlace contra "MemProf"
+# automáticamente tendrá acceso a este directorio de headers.
+target_include_directories(MemProf PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-# ===== Ejecutables de prueba =====
-add_executable(example_ok examples/ok_run.cpp
-)
-target_link_libraries(example_ok PRIVATE Biblioteca)
+# --- Ejecutables de Ejemplo ---
+# Se define un ejecutable para probar el caso sin fugas.
+add_executable(example_ok examples/ok_run.cpp)
+# Se enlaza el ejecutable con nuestra librería.
+target_link_libraries(example_ok PRIVATE MemProf)
 
-add_executable(example_leaky examples/leaky_run.cpp
-)
-target_link_libraries(example_leaky PRIVATE Biblioteca)
+# Se define un ejecutable para probar la detección de fugas.
+add_executable(example_leaky examples/leaky_run.cpp)
+target_link_libraries(example_leaky PRIVATE MemProf)

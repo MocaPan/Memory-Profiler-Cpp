@@ -9,9 +9,6 @@ int main() {
     (void)a; (void)b;               // Evitar warnings por variables sin usar
 
 
-    // Métricas: deberían ser > 0 (fugas intencionales)
-    std::cout << "live_blocks=" << memprof::live_blocks()
-              << " live_bytes="  << memprof::live_bytes() << "\n";
 
     std::cout << "[leaky_run] done (with leaks)\n";
     return 0;

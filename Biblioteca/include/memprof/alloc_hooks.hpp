@@ -4,8 +4,6 @@ void* operator new(std::size_t size, const char* file, int line);
 void* operator new[](std::size_t size, const char* file, int line);
 
 // Sobrecargas estándar
-void* operator new(std::size_t size);
-void* operator new[](std::size_t size);
 
 
 void operator delete(void* ptr) noexcept;
