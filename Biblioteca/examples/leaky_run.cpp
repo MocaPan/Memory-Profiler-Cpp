@@ -1,8 +1,11 @@
-#include <iostream>                 // std::cout para imprimir resultados
-#include "memprof/registry.hpp"     // Acceso a live_blocks / live_bytes
+#include <iostream>
+#include "memprof/registry.hpp"
+#include "memprof/alloc_hooks.hpp"
 
 int main() {
+    
     std::cout << "[leaky_run] start\n";
+
 
     int* a = new int(123);          // Asignación (no la liberamos)
     int* b = new int[2];          // Asignación de array (tampoco la liberamos)
