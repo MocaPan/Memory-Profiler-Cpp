@@ -12,12 +12,12 @@ struct BlockInfo {
     qint64 ts_ns = 0;
 };
 struct MemoryBlock {
-    QString addr;   // dirección en string (ej: "0x21ccbbb6de0")
+    QString addr;
     qint64 size;
     QString file;
     int line;
     qint64 ts_ns;
-    bool active = true;   // 🔹 nuevo campo
+    bool active = true;
 };
 
 class DataModel : public QObject {
@@ -25,19 +25,19 @@ class DataModel : public QObject {
 public:
     explicit DataModel(QObject* parent = nullptr);
 
-    // Parsers: recibir mensajes desde socket / stdout
+    //Parsers: recibir mensajes desde socket/stdout
     void processAlloc(quintptr addr, qint64 size, const QString& file, int line, qint64 ts_ns=0);
     void processFree(quintptr addr);
     void processSessionEnd();
 
-    // Getters
+    //Getters
     QMap<quintptr, BlockInfo> currentBlocks() const;
     qint64 currentBytes() const { return m_currentBytes; }
     qint64 maxBytes() const { return m_maxBytes; }
     quint64 totalAllocs() const { return m_totalAllocs; }
     quint64 totalFrees() const { return m_totalFrees; }
 
-    // timeline access
+    //timeline access
     QVector<QPair<double,double>> timelinePoints() const { return m_timeline; } // seconds, MB
 
     signals:

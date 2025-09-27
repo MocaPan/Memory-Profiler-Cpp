@@ -4,15 +4,13 @@ project(MemoryProfilerGUI LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Activar moc/auto uic/autorcc
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-# Si usas Qt6 (tienes Qt 6.9.2):
 find_package(Qt6 COMPONENTS Widgets Network Charts OpenGL OpenGLWidgets REQUIRED)
 
-# Lista TODOS los fuentes y headers que tienes en src
+#Lista de fuentes y headers en src
 add_executable(${PROJECT_NAME}
         src/main.cpp
         src/MainWindow.cpp

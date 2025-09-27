@@ -10,10 +10,10 @@ class ProfilerServer : public QObject {
 public:
     explicit ProfilerServer(DataModel* model, QObject* parent=nullptr);
 
-    // TCP server
+    //TCP server
     bool startServer(quint16 port);
 
-    // Launch an executable and capture stdout
+    //Launch an executable and capture stdout
     bool launchAndCapture(const QString& programPath, const QStringList& args = {});
 
     signals:

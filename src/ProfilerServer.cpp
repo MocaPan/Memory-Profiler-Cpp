@@ -42,7 +42,6 @@ void ProfilerServer::onSocketReadyRead() {
         QByteArray line = s->readLine();
         handleLine(QString::fromUtf8(line).trimmed());
     }
-    // handle partial lines if any
     if (s->bytesAvailable()) {
         QByteArray rest = s->readAll();
         QStringList parts = QString::fromUtf8(rest).split('\n', Qt::SkipEmptyParts);
@@ -75,21 +74,20 @@ void ProfilerServer::onProcessFinished(int code, QProcess::ExitStatus status) {
     Q_UNUSED(code);
     Q_UNUSED(status);
     emit logMessage("Process finished");
-    // signal session end to model
     m_model->processSessionEnd();
 }
 
 void ProfilerServer::handleLine(const QString& line) {
     if (!line.contains(PREFIX)) return;
     QString payload = line.section(PREFIX, 1).trimmed();
-    // payload: ALLOC;addr;size;file;line  OR FREE;addr  OR SESSION_END
+    //payload: ALLOC;addr;size;file;line  OR FREE;addr  OR SESSION_END
     if (payload.startsWith("ALLOC")) {
         QStringList parts = payload.split(';');
-        // parts[0] = "ALLOC"
-        // parts[1] = addr
-        // parts[2] = size
-        // parts[3] = file
-        // parts[4] = line
+        //parts[0] = "ALLOC"
+        //parts[1] = addr
+        //parts[2] = size
+        //parts[3] = file
+        //parts[4] = line
         if (parts.size() >= 5) {
             bool okAddr = false;
             quintptr addr = parts[1].trimmed().toULongLong(&okAddr, 0);

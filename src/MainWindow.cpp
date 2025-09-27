@@ -60,7 +60,7 @@ void MainWindow::setupUi() {
     QTabWidget* tabs = new QTabWidget;
     splitter->addWidget(tabs);
 
-    // ================= OVERVIEW TAB =================
+    //OVERVIEW TAB
     QWidget* overview = new QWidget;
     QVBoxLayout* ovLay = new QVBoxLayout(overview);
     QHBoxLayout* metrics = new QHBoxLayout;
@@ -76,7 +76,7 @@ void MainWindow::setupUi() {
     metrics->addWidget(m_labelTotalAllocs);
     ovLay->addLayout(metrics);
 
-    // --- timeline chart ---
+    //timeline chart
     m_series = new QLineSeries();
     QChart* chart = new QChart();
     chart->addSeries(m_series);
@@ -102,7 +102,7 @@ void MainWindow::setupUi() {
     ovLay->addWidget(top3Table);
     tabs->addTab(overview, "Overview");
 
-    // ================= MEMORY MAP TAB =================
+    //MEMORY MAP TAB
     QWidget* mapTab = new QWidget;
     QVBoxLayout* mapLay = new QVBoxLayout(mapTab);
     QTableView* mapTable = new QTableView;
@@ -111,7 +111,7 @@ void MainWindow::setupUi() {
     mapLay->addWidget(mapTable);
     tabs->addTab(mapTab, "Memory Map");
 
-    // ================= ALLOCATION BY FILE TAB =================
+    //ALLOCATION BY FILE TAB
     QWidget* byFileTab = new QWidget;
     QVBoxLayout* bfLay = new QVBoxLayout(byFileTab);
     m_byFileTable = new QTableView;
@@ -120,7 +120,7 @@ void MainWindow::setupUi() {
     bfLay->addWidget(m_byFileTable);
     tabs->addTab(byFileTab, "Allocation by File");
 
-    // ================= MEMORY LEAKS TAB =================
+    //MEMORY LEAKS TAB
     QWidget* leaksTab = new QWidget;
     QVBoxLayout* leaksLay = new QVBoxLayout(leaksTab);
     QLabel* lblLeaksInfo = new QLabel("Leaks summary will appear after SESSION_END.");
@@ -129,21 +129,21 @@ void MainWindow::setupUi() {
     m_leaksTable->setModel(m_memModel);
     leaksLay->addWidget(m_leaksTable);
 
-    // --- bar chart ---
+    //bar chart
     m_leakBarChartView = new QChartView(new QChart());
     leaksLay->addWidget(m_leakBarChartView);
 
-    // --- pie chart ---
+    //pie chart
     m_leakPieChartView = new QChartView(new QChart());
     leaksLay->addWidget(m_leakPieChartView);
 
-    // --- leak timeline chart ---
+    //leak timeline chart
     m_leakTimelineView = new QChartView(new QChart());
     leaksLay->addWidget(m_leakTimelineView);
 
     tabs->addTab(leaksTab, "Memory Leaks");
 
-    // ================= LOG =================
+    //LOG
     m_logEdit = new QTextEdit;
     m_logEdit->setReadOnly(true);
     m_logEdit->setMaximumHeight(150);
@@ -206,7 +206,7 @@ void MainWindow::onSessionEnd() {
         }
         leaksPerFile[it.value().file] += it.value().size;
 
-        // guardamos para la línea temporal
+        //guardando para la línea temporal
         double t = double(it.value().ts_ns) / 1e9;
         leakTimeline.append({t, double(it.value().size)/(1024.0*1024.0)});
     }
@@ -219,7 +219,7 @@ void MainWindow::onSessionEnd() {
 
     m_memModel->refresh();
 
-    // --- actualizar bar chart ---
+    //actualizando bar chart
     QBarSeries* barSeries = new QBarSeries();
     QBarSet* set = new QBarSet("Leaks (bytes)");
     QStringList categories;
@@ -237,7 +237,7 @@ void MainWindow::onSessionEnd() {
     barChart->setTitle("Leaks per file");
     m_leakBarChartView->setChart(barChart);
 
-    // --- actualizar pie chart ---
+    //actualizando pie chart
     QPieSeries* pieSeries = new QPieSeries();
     for (auto it = leaksPerFile.begin(); it != leaksPerFile.end(); ++it) {
         pieSeries->append(it.key(), it.value());
@@ -247,7 +247,7 @@ void MainWindow::onSessionEnd() {
     pieChart->setTitle("Leak distribution by file");
     m_leakPieChartView->setChart(pieChart);
 
-    // --- actualizar leak timeline chart ---
+    //actualizando leak timeline chart
     QLineSeries* leakSeries = new QLineSeries();
     for (auto &p : leakTimeline) leakSeries->append(p.first, p.second);
     QChart* leakChart = new QChart();

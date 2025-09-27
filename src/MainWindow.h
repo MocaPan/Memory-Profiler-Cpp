@@ -27,7 +27,7 @@ private:
     AllocByFileModel* m_fileModel;
     MemoryMapModel* m_mapModel;
 
-    // UI elements
+    //UI elements
     QTextEdit* m_logEdit;
     QLabel* m_labelCurrentMem;
     QLabel* m_labelActiveAllocs;
@@ -44,7 +44,7 @@ private:
     QTableView* m_byFileTable;
     QTableView* m_leaksTable;
 
-    // --- nuevas gráficas para leaks ---
+    //gráficas para leaks
     QChartView* m_leakBarChartView;
     QChartView* m_leakPieChartView;
     QChartView* m_leakTimelineView;

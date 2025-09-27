@@ -34,7 +34,7 @@ void DataModel::processAlloc(quintptr addr, qint64 size, const QString& file, in
 
     appendTimelinePoint(bi.ts_ns);
 
-    // 🔹 Convertimos a MemoryBlock para la GUI
+    //Convertimos a MemoryBlock para la GUI
     MemoryBlock mb;
     mb.addr = QString("0x%1").arg(addr, 0, 16);
     mb.size = size;
@@ -42,7 +42,7 @@ void DataModel::processAlloc(quintptr addr, qint64 size, const QString& file, in
     mb.line = line;
     mb.ts_ns = bi.ts_ns;
 
-    emit blockAllocated(mb);   // avisamos al mapa
+    emit blockAllocated(mb);   //avisando al mapa
     emit dataUpdated();
 }
 
@@ -55,7 +55,7 @@ void DataModel::processFree(quintptr addr) {
     m_totalFrees++;
     appendTimelinePoint(now_ns());
 
-    emit blockFreed(QString("0x%1").arg(addr, 0, 16));  // 🔹 usamos QString
+    emit blockFreed(QString("0x%1").arg(addr, 0, 16));
     emit dataUpdated();
 }
 
